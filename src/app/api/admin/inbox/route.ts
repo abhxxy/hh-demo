@@ -12,11 +12,12 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
   const phone = req.nextUrl.searchParams.get("phone");
   if (phone) {
-    const messages = await prisma.message.findMany({
+    const latest = await prisma.message.findMany({
       where: { OR: [{ from: { contains: phone } }, { to: { contains: phone } }] },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 200,
     });
+    const messages = latest.reverse();
     const conversation = await prisma.conversation.findUnique({ where: { phone } });
     const reservation = await prisma.reservation.findFirst({
       where: { guestPhone: phone, status: "confirmed" },
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
   for (const c of conversations) {
     const last = await prisma.message.findFirst({
       where: { OR: [{ from: { contains: c.phone } }, { to: { contains: c.phone } }] },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     const reservation = await prisma.reservation.findFirst({
       where: { guestPhone: c.phone, status: "confirmed" },
@@ -45,14 +46,21 @@ export async function GET(req: NextRequest) {
       include: { property: true },
     });
     const contact = await prisma.contact.findUnique({ where: { phone: c.phone } });
+    const lastInbound = await prisma.message.findFirst({
+      where: { direction: "in", from: { contains: c.phone } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { createdAt: true },
+    });
     list.push({
       phone: c.phone,
       paused: c.paused,
       role: contact?.role ?? "guest",
+      lastInboundAt: lastInbound?.createdAt ?? null,
       lastMessage: last ? { body: last.body, direction: last.direction, at: last.createdAt, status: last.status } : null,
       reservation: reservation ? { id: reservation.id, guestName: reservation.guestName, property: reservation.property.name, checkinDate: reservation.checkinDate } : null,
     });
   }
+  list.sort((a, b) => new Date(b.lastMessage?.at ?? 0).getTime() - new Date(a.lastMessage?.at ?? 0).getTime());
   return NextResponse.json({ conversations: list });
 }
 

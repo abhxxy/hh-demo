@@ -7,7 +7,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { guestDisplayName, recordInbound, sendCheckinInvite, sendOutbound, normalizePhone } from "@/lib/whatsapp";
 import { twilioSignedUrl, twilioSignatureValid } from "@/lib/twilio-validate";
-import { isLlmConfigured, publicBaseUrl } from "@/lib/config";
+import { isLlmConfigured, publicBaseUrl, whatsappFrom } from "@/lib/config";
 import { ruleBasedReply, runLlmChat } from "@/lib/llm";
 import { handlePaymentDoneMessage } from "@/lib/payments";
 
@@ -18,6 +18,21 @@ function twiml(message?: string): string {
   return message
     ? `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${esc(message)}</Message></Response>`
     : `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`;
+}
+
+async function replyAndRecord(phone: string, message: string, reservationId: string | null) {
+  await prisma.message.create({
+    data: {
+      reservationId,
+      direction: "out",
+      channel: "whatsapp",
+      body: message,
+      status: "sent",
+      from: whatsappFrom(),
+      to: `whatsapp:${phone}`,
+    },
+  });
+  return xmlResponse(message);
 }
 
 function xmlResponse(message?: string) {
@@ -63,7 +78,7 @@ export async function POST(req: NextRequest) {
   if (keyword === "demo") {
     const demo = await findDemoReservation();
     if (!demo) {
-      return xmlResponse("Sorry — there is no demo reservation set up right now. Please ask the team to reset the demo.");
+      return replyAndRecord(phone, "Sorry — there is no demo reservation set up right now. Please ask the team to reset the demo.", null);
     }
     await prisma.reservation.update({ where: { id: demo.id }, data: { guestPhone: phone } });
     await prisma.contact.upsert({
@@ -99,8 +114,10 @@ export async function POST(req: NextRequest) {
       create: { phone, role: "cleaner", lastInboundAt: new Date() },
     });
     console.log(`[twilio] cleaner keyword: registered ${phone} as cleaner`);
-    return xmlResponse(
+    return replyAndRecord(
+      phone,
       "You're registered as the cleaner for all Home & Hill demo properties. You'll get a WhatsApp alert whenever a guest pays for an extra or a booking changes.",
+      linked?.id ?? null,
     );
   }
 
@@ -111,13 +128,15 @@ export async function POST(req: NextRequest) {
       create: { phone, role: "ops", lastInboundAt: new Date() },
     });
     console.log(`[twilio] ops keyword: registered ${phone} as ops contact`);
-    return xmlResponse(
+    return replyAndRecord(
+      phone,
       "You're registered as the operations contact for the Home & Hill demo. You'll get alerts for reported issues, failed payments and guests who haven't arrived by 21:00.",
+      linked?.id ?? null,
     );
   }
 
   if (keyword === "ping") {
-    return xmlResponse("pong 🏓");
+    return replyAndRecord(phone, "pong 🏓", linked?.id ?? null);
   }
 
   // Any other message: short AI reply via the API (after the fast TwiML 200),
