@@ -21,6 +21,10 @@ export function isHostifyConfigured(): boolean {
   return Boolean(process.env.HOSTIFY_API_KEY);
 }
 
+export function isHostifyAdapterEnabled(): boolean {
+  return process.env.HOSTIFY_ADAPTER === "real";
+}
+
 export function llmProvider(): "openai" | "anthropic" {
   return process.env.LLM_PROVIDER === "anthropic" ? "anthropic" : "openai";
 }
@@ -57,7 +61,7 @@ export function getConfigStatus(): ConfigStatus {
     llmProvider: process.env.LLM_PROVIDER || "openai",
     llmModel: process.env.LLM_MODEL || "(not set)",
     admin: isAdminConfigured(),
-    hostify: isHostifyConfigured(),
-    hostifyMode: isHostifyConfigured() ? "real-stub" : "mock",
+    hostify: isHostifyAdapterEnabled(),
+    hostifyMode: isHostifyAdapterEnabled() ? "real-stub" : "mock",
   };
 }

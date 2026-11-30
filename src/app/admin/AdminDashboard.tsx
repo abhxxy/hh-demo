@@ -337,6 +337,12 @@ export default function AdminDashboard() {
             <kbd className="eyebrow ml-auto rounded-md bg-cream/10 px-1.5 py-0.5 text-[10px]">⌘K</kbd>
           </button>
 
+          <a href="/admin/live" className="mt-3 flex items-center gap-3 rounded-2xl border border-brass/40 px-4 py-3 text-sm font-semibold text-brass transition hover:bg-brass/10">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brass" />
+            Live reservations
+            <Icon.arrowRight className="ml-auto h-4 w-4" />
+          </a>
+
           <div className="mt-auto">
             {status && (
               <div className="space-y-2.5 border-t border-cream/10 pt-5">

@@ -168,3 +168,65 @@ model ReportEvent {
   revenue      Float    @default(0)
   at           DateTime @default(now())
 }
+
+model LiveReservation {
+  id               String                   @id @default(cuid())
+  hostifyId        String                   @unique
+  source           String                   @default("hostify_live")
+  status           String
+  statusCode       String?
+  checkIn          String?
+  checkOut         String?
+  guests           Int?
+  adults           Int?
+  children         Int?
+  channel          String?
+  plannedArrival   String?
+  language         String?
+  propertyName     String?
+  listingId        String?
+  timezone         String?
+  guestName        String?
+  guestPhone       String?
+  guestEmail       String?
+  confirmationCode String?
+  hostifyUpdatedAt String?
+  cancelledAt      String?
+  lastEvent        String
+  receivedAt       DateTime                 @default(now())
+  lastReceivedAt   DateTime                 @default(now())
+  checkinMessage   LiveCheckinMessage?
+  statusEvents     LiveMessageStatusEvent[]
+}
+
+model LiveCheckinMessage {
+  id            String          @id @default(cuid())
+  reservationId String          @unique
+  reservation   LiveReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  status        String          @default("not_sent")
+  reason        String
+  channel       String          @default("whatsapp")
+  attemptedAt   DateTime?
+  updatedAt     DateTime        @default(now())
+}
+
+model LiveMessageStatusEvent {
+  id            String          @id @default(cuid())
+  reservationId String
+  reservation   LiveReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  status        String
+  reason        String
+  channel       String
+  at            DateTime        @default(now())
+}
+
+model HostifyWebhookEvent {
+  id               String   @id @default(cuid())
+  receivedAt       DateTime @default(now())
+  action           String
+  hostifyId        String?
+  hostifyUpdatedAt String?
+  outcome          String
+  detail           String?
+  dedupeKey        String?  @unique
+}

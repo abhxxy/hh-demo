@@ -3,7 +3,7 @@
 // RealHostifyAdapter is a stub: when HOSTIFY_API_KEY is set it logs a clear
 // TODO warning and delegates to the mock so the demo keeps working.
 import { prisma } from "./prisma";
-import { isHostifyConfigured } from "./config";
+import { isHostifyAdapterEnabled } from "./config";
 import { Prisma } from "@prisma/client";
 
 export interface TaskPatch {
@@ -78,5 +78,5 @@ export class RealHostifyAdapter implements HostifyAdapter {
 }
 
 export function getHostifyAdapter(): HostifyAdapter {
-  return isHostifyConfigured() ? new RealHostifyAdapter() : new MockHostifyAdapter();
+  return isHostifyAdapterEnabled() ? new RealHostifyAdapter() : new MockHostifyAdapter();
 }
