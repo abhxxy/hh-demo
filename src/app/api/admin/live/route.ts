@@ -24,6 +24,7 @@ export async function GET() {
       guests: r.guests,
       channel: r.channel,
       status: r.status,
+      plannedArrival: r.plannedArrival,
       message: r.checkinMessage
         ? { status: r.checkinMessage.status, reason: r.checkinMessage.reason, channel: r.checkinMessage.channel, attemptedAt: r.checkinMessage.attemptedAt, updatedAt: r.checkinMessage.updatedAt }
         : null,

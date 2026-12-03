@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, Icon, Logo, Pill, eur, extraLabel, prettyDate, propertyPhoto, titleCase } from "@/components/brand";
 import { CountUp, useNow } from "@/components/motion";
 import InboxPanel from "./InboxPanel";
+import LiveToday from "./LiveToday";
 
 type Tab = "today" | "inbox" | "tasks" | "pricing" | "reports" | "demo";
 type IconType = (typeof Icon)[keyof typeof Icon];
@@ -166,11 +167,11 @@ export default function AdminDashboard() {
   const [reports, setReports] = useState<{ rows: ReportRow[]; totals: Record<string, number> } | null>(null);
   const [demoMsg, setDemoMsg] = useState("");
   const [demoBusy, setDemoBusy] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dragOver, setDragOver] = useState("");
+  const [source, setSource] = useState<"live" | "demo">("live");
 
   const loadAll = useCallback(async () => {
     const get = (url: string) => fetch(url, { cache: "no-store" }).then((x) => x.json());
@@ -226,12 +227,6 @@ export default function AdminDashboard() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  async function refresh() {
-    setRefreshing(true);
-    await loadAll();
-    setRefreshing(false);
-  }
 
   async function setTaskStatus(id: string, next: string) {
     setTasks((list) => list.map((t) => (t.id === id ? { ...t, status: next } : t)));
@@ -389,18 +384,22 @@ export default function AdminDashboard() {
             <PageTitle
               eyebrow={now === null ? "Today" : new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Brussels", weekday: "long", day: "numeric", month: "long" }).format(new Date(now))}
               aside={
-                <button onClick={() => void refresh()} className="flex items-center gap-2.5 rounded-full border border-ink/20 px-5 py-3 text-sm font-semibold transition hover:border-ink">
-                  <Icon.refresh className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-                  <span className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
-                    Live
-                  </span>
-                </button>
+                <div className="flex rounded-full border border-ink/20 p-1 text-sm font-semibold">
+                  {(["live", "demo"] as const).map((key) => (
+                    <button key={key} onClick={() => setSource(key)} className={`flex items-center gap-2 rounded-full px-5 py-2.5 transition ${source === key ? "bg-forest text-cream" : "text-muted hover:text-ink"}`}>
+                      {key === "live" && <span className={`h-1.5 w-1.5 animate-pulse rounded-full ${source === key ? "bg-brass" : "bg-brand"}`} />}
+                      {key === "live" ? "Live bookings" : "Demo guest"}
+                    </button>
+                  ))}
+                </div>
               }
             >
               {greeting.replace(".", "")}
               <em>.</em>
             </PageTitle>
+            {source === "live" && <LiveToday now={now} />}
+            {source === "demo" && (
+              <>
             <p className="mt-4 max-w-xl text-lg text-muted">
               {loaded
                 ? `${active.length} ${active.length === 1 ? "stay" : "stays"} on the books, ${active.length - registered} still to check in online and ${pendingTasks} ${pendingTasks === 1 ? "home" : "homes"} to prepare.`
@@ -534,6 +533,8 @@ export default function AdminDashboard() {
                 </ol>
               </Panel>
             </div>
+              </>
+            )}
           </section>
         )}
 
